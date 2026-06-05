@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MuralLive</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surface:#13131a;--border:#2a2a3a;
+  --accent:#e8ff47;--accent2:#ff6b6b;--accent3:#6bffb8;
+  --text:#f0f0f5;--muted:#6060a0;
+  --font-display:'Bebas Neue',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:56px;
+  background:rgba(10,10,15,0.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+#nav .logo{font-family:var(--font-display);font-size:1.4rem;letter-spacing:.08em;color:var(--accent)}
+.tabs{display:flex;gap:.25rem}
+.tab-btn{
+  background:transparent;border:1px solid transparent;color:var(--muted);
+  font-family:var(--font-body);font-size:.8rem;font-weight:500;
+  letter-spacing:.05em;padding:.4rem 1rem;border-radius:4px;cursor:pointer;transition:all .2s;
+}
+.tab-btn:hover{color:var(--text);border-color:var(--border)}
+.tab-btn.active{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+#status{display:flex;align-items:center;gap:.4rem;font-size:.7rem;color:var(--muted)}
+#dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .3s}
+#dot.on{background:var(--accent3);animation:pulse 2s infinite}
+#dot.err{background:var(--accent2)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.page{display:none;padding-top:56px;min-height:100vh}
+.page.active{display:block}
+#page-submit.active{display:flex;flex-direction:column;align-items:center}
+
+/* PRÉSENTATION */
+#display-header{padding:2rem 3rem 1rem;display:flex;align-items:flex-end;justify-content:space-between}
+#display-title{font-family:var(--font-display);font-size:clamp(2.5rem,6vw,5rem);line-height:1;letter-spacing:.04em}
+#display-title span{color:var(--accent)}
+#display-stats{text-align:right;color:var(--muted);font-size:.75rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+#display-stats strong{display:block;font-family:var(--font-display);font-size:2.5rem;color:var(--text)}
+#wall{padding:1.5rem 3rem 3rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+.wall-item{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;animation:popIn .5s cubic-bezier(.175,.885,.32,1.275) both;position:relative;overflow:hidden}
+@keyframes popIn{from{opacity:0;transform:scale(.3) rotate(-5deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.wall-item.word{font-family:var(--font-display);letter-spacing:.04em;padding:.4em .7em;white-space:nowrap;transition:transform .2s,filter .2s;border:1px solid transparent}
+.wall-item.word:hover{transform:scale(1.05);filter:brightness(1.2)}
+.wall-item.image-card{background:var(--surface);border:1px solid var(--border);transition:transform .2s}
+.wall-item.image-card:hover{transform:scale(1.02)}
+.wall-item.image-card img{width:100%;height:100%;object-fit:cover;display:block;border-radius:5px}
+.image-label{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:1.5rem .6rem .5rem;font-size:.7rem;font-weight:600;color:#fff;text-align:center;letter-spacing:.05em}
+#empty-state{width:100%;text-align:center;padding:6rem 2rem;color:var(--muted)}
+#empty-state .big{font-family:var(--font-display);font-size:4rem;color:var(--border)}
+#empty-state p{font-size:.9rem;margin-top:1rem}
+#qr-panel{position:fixed;bottom:2rem;right:2rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem;text-align:center;z-index:150;transition:border-color .3s}
+#qr-panel:hover{border-color:var(--accent)}
+#qr-panel .qr-label{font-size:.65rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem}
+#qr-display{width:130px;height:130px}
+#qr-display canvas,#qr-display img{border-radius:4px}
+#qr-panel .qr-url{margin-top:.6rem;font-size:.58rem;color:var(--muted);word-break:break-all;max-width:130px}
+#clear-btn{position:fixed;bottom:2rem;left:2rem;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:var(--font-body);font-size:.75rem;letter-spacing:.08em;padding:.5rem 1rem;border-radius:4px;cursor:pointer;transition:all .2s;z-index:150}
+#clear-btn:hover{color:var(--accent2);border-color:var(--accent2)}
+
+/* SOUMISSION */
+#submit-inner{width:100%;max-width:480px;padding:2rem 1.5rem 4rem}
+#submit-inner h2{font-family:var(--font-display);font-size:2.5rem;letter-spacing:.05em;margin-bottom:.25rem}
+#submit-inner h2 span{color:var(--accent)}
+#submit-inner .sub{color:var(--muted);font-size:.85rem;margin-bottom:2rem}
+.form-block{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1rem;transition:border-color .2s}
+.form-block:focus-within{border-color:var(--accent)}
+.form-block label{display:block;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.8rem}
+.word-input{width:100%;background:transparent;border:none;outline:none;font-family:var(--font-display);font-size:2rem;letter-spacing:.05em;color:var(--text);caret-color:var(--accent)}
+.word-input::placeholder{color:var(--border)}
+#image-drop{border:2px dashed var(--border);border-radius:8px;padding:1.5rem;text-align:center;cursor:pointer;transition:all .2s}
+#image-drop:hover{border-color:var(--accent3);background:rgba(107,255,184,.03)}
+#image-drop.dragover{border-color:var(--accent);background:rgba(232,255,71,.05)}
+#image-drop .drop-icon{font-size:2rem;margin-bottom:.5rem;opacity:.5}
+#image-drop .drop-text{font-size:.85rem;color:var(--muted)}
+#image-drop .drop-text strong{color:var(--accent3)}
+#image-file{display:none}
+#image-preview{display:none;position:relative;margin-top:1rem}
+#image-preview img{width:100%;border-radius:6px;max-height:200px;object-fit:cover}
+.remove-img{position:absolute;top:.5rem;right:.5rem;background:rgba(0,0,0,.7);border:none;color:#fff;border-radius:50%;width:28px;height:28px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.caption-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;outline:none;color:var(--text);font-family:var(--font-body);font-size:.9rem;padding:.6rem .8rem;margin-top:.8rem;caret-color:var(--accent)}
+.caption-input::placeholder{color:var(--muted)}
+.caption-input:focus{border-color:var(--accent)}
+#send-btn{width:100%;background:var(--accent);border:none;color:var(--bg);font-family:var(--font-display);font-size:1.5rem;letter-spacing:.1em;padding:1rem;border-radius:8px;cursor:pointer;margin-top:1.5rem;transition:all .2s}
+#send-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(232,255,71,.25)}
+#send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* CONFIG */
+#page-config{padding:3rem}
+#page-config h2{font-family:var(--font-display);font-size:3rem;letter-spacing:.05em;margin-bottom:.5rem;color:var(--accent)}
+.config-section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem}
+.config-section h3{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem}
+.config-row{display:flex;align-items:center;gap:1rem;margin-bottom:.8rem}
+.config-row label{flex:1;font-size:.9rem;color:var(--text)}
+.config-row input[type=text],.config-row input[type=number]{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:.9rem;padding:.5rem .8rem;border-radius:6px;outline:none;width:220px}
+.config-row input:focus{border-color:var(--accent)}
+.save-config-btn{background:var(--accent);border:none;color:var(--bg);font-family:var(--font-display);font-size:1.2rem;letter-spacing:.08em;padding:.8rem 2rem;border-radius:6px;cursor:pointer;margin-top:1rem;transition:all .2s}
+.save-config-btn:hover{opacity:.85}
+
+/* TOAST */
+#toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);padding:.8rem 1.5rem;border-radius:100px;font-weight:700;font-size:.85rem;letter-spacing:.08em;transition:transform .4s cubic-bezier(.175,.885,.32,1.275);z-index:500;white-space:nowrap;background:var(--accent3);color:var(--bg)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--accent2)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="logo">MURAL<span style="color:var(--text)">LIVE</span></div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('display',this)">📺 Présentation</button>
+    <button class="tab-btn" onclick="switchTab('submit',this)">📲 Soumettre</button>
+    <button class="tab-btn" onclick="switchTab('config',this)">⚙️ Config</button>
+  </div>
+  <div id="status"><span id="dot"></span><span id="status-text">Connexion...</span></div>
+</nav>
+
+<!-- PRÉSENTATION -->
+<div id="page-display" class="page active">
+  <div id="display-header">
+    <div id="display-title">LE MUR<br><span>PARTICIPATIF</span></div>
+    <div id="display-stats"><strong id="count">0</strong>contributions</div>
+  </div>
+  <div id="wall">
+    <div id="empty-state">
+      <div class="big">EN ATTENTE</div>
+      <p>Scannez le QR code pour contribuer</p>
+    </div>
+  </div>
+  <div id="qr-panel">
+    <div class="qr-label">📱 Scanner pour participer</div>
+    <div id="qr-display"></div>
+    <div class="qr-url" id="qr-url-text"></div>
+  </div>
+  <button id="clear-btn" onclick="clearAll()">🗑 Tout effacer</button>
+</div>
+
+<!-- SOUMISSION -->
+<div id="page-submit" class="page">
+  <div id="submit-inner">
+    <h2>VOTRE<br><span>CONTRIBUTION</span></h2>
+    <p class="sub">Ajoutez un mot ou une image au mur en direct</p>
+    <div class="form-block">
+      <label>💬 Un mot ou une phrase</label>
+      <input class="word-input" id="word-input" type="text" placeholder="VOTRE MOT..." maxlength="40" autocomplete="off">
+    </div>
+    <div class="form-block">
+      <label>🖼 Une image (optionnel)</label>
+      <div id="image-drop" onclick="document.getElementById('image-file').click()">
+        <div class="drop-icon">📷</div>
+        <div class="drop-text">Appuyez pour choisir une photo<br><strong>ou glissez-déposez ici</strong></div>
+      </div>
+      <input type="file" id="image-file" accept="image/*">
+      <div id="image-preview">
+        <img id="preview-img" src="" alt="aperçu">
+        <button class="remove-img" onclick="removeImage()">✕</button>
+      </div>
+      <input class="caption-input" id="caption-input" type="text" placeholder="Légende (optionnel)" maxlength="50" style="display:none">
+    </div>
+    <button id="send-btn" onclick="submitContribution()">ENVOYER →</button>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div id="page-config" class="page">
+  <h2>CONFIGURATION</h2>
+  <div class="config-section">
+    <h3>Titre du mur</h3>
+    <div class="config-row"><label>Ligne 1</label><input type="text" id="cfg-title1" value="LE MUR"></div>
+    <div class="config-row"><label>Ligne 2 (en jaune)</label><input type="text" id="cfg-title2" value="PARTICIPATIF"></div>
+  </div>
+  <div class="config-section">
+    <h3>Taille des mots</h3>
+    <div class="config-row"><label>Taille max (px)</label><input type="number" id="cfg-maxsize" value="80" min="20" max="200"></div>
+    <div class="config-row"><label>Taille min (px)</label><input type="number" id="cfg-minsize" value="24" min="12" max="80"></div>
+  </div>
+  <button class="save-config-btn" onclick="saveConfig()">✓ APPLIQUER</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API_KEY = '$2a$10$ZApkE3s1Se69J0Awh6h9EeWHC9yXKk/n4S3Kp5ecfyM40RtBrcIRq';
+const BIN_NAME = 'murallive';
+let BIN_ID = localStorage.getItem('mural_bin_id') || null;
+let lastCount = 0;
+let knownIds = new Set();
+let currentImageData = null;
+let pollInterval = null;
+
+let config = JSON.parse(localStorage.getItem('mural_config') || JSON.stringify({
+  title1:'LE MUR', title2:'PARTICIPATIF', maxSize:80, minSize:24
+}));
+
+const COLORS = [
+  {bg:'#e8ff47',text:'#0a0a0f'},{bg:'#ff6b6b',text:'#0a0a0f'},
+  {bg:'#6bffb8',text:'#0a0a0f'},{bg:'#ff9f43',text:'#0a0a0f'},
+  {bg:'#a29bfe',text:'#0a0a0f'},{bg:'#fd79a8',text:'#0a0a0f'},
+  {bg:'#00cec9',text:'#0a0a0f'},
+  {bg:'#1a1a2e',text:'#e8ff47',border:'#e8ff47'},
+  {bg:'#1a1a2e',text:'#6bffb8',border:'#6bffb8'},
+  {bg:'#1a1a2e',text:'#ff6b6b',border:'#ff6b6b'},
+];
+
+// ── JSONBIN API ──
+async function binGet() {
+  if (!BIN_ID) return [];
+  const r = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+    headers:{'X-Master-Key': API_KEY}
+  });
+  if (!r.ok) throw new Error('GET ' + r.status);
+  const d = await r.json();
+  return d.record.contributions || [];
+}
+
+async function binSet(contributions) {
+  if (!BIN_ID) {
+    // Créer le bin
+    const r = await fetch('https://api.jsonbin.io/v3/b', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Name':BIN_NAME,'X-Bin-Private':'false'},
+      body: JSON.stringify({contributions})
+    });
+    if (!r.ok) throw new Error('CREATE ' + r.status);
+    const d = await r.json();
+    BIN_ID = d.metadata.id;
+    localStorage.setItem('mural_bin_id', BIN_ID);
+    return;
+  }
+  const r = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+    method:'PUT',
+    headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+    body: JSON.stringify({contributions})
+  });
+  if (!r.ok) throw new Error('PUT ' + r.status);
+}
+
+// ── TABS ──
+function switchTab(tab, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ── QR CODE ──
+function generateQR() {
+  const container = document.getElementById('qr-display');
+  container.innerHTML = '';
+  const url = window.location.href.split('#')[0] + '#submit';
+  document.getElementById('qr-url-text').textContent = url.length > 45 ? url.slice(0,45)+'...' : url;
+  new QRCode(container, {text:url, width:130, height:130, colorDark:'#0a0a0f', colorLight:'#f0f0f5', correctLevel:QRCode.CorrectLevel.M});
+}
+
+// ── WALL ──
+function buildItem(c) {
+  const el = document.createElement('div');
+  el.className = 'wall-item';
+  el.dataset.id = c.id;
+  if (c.type === 'word') {
+    el.classList.add('word');
+    const color = COLORS[c.colorIdx % COLORS.length];
+    const len = (c.word||'').length;
+    const size = Math.max(config.minSize, Math.min(config.maxSize, config.minSize + (len<4?56:len<8?36:16)));
+    el.style.cssText += `font-size:${size}px;background:${color.bg};color:${color.text};transform:rotate(${c.rotation}deg)`;
+    if (color.border) el.style.borderColor = color.border;
+    el.textContent = (c.word||'').toUpperCase();
+  } else {
+    el.classList.add('image-card');
+    const size = 140 + Math.floor(Math.random()*80);
+    el.style.cssText += `width:${size}px;height:${size}px`;
+    const img = document.createElement('img');
+    img.src = c.data || '';
+    img.alt = c.caption || c.word || '';
+    el.appendChild(img);
+    const label = [c.word, c.caption].filter(Boolean).join(' — ');
+    if (label) {
+      const lbl = document.createElement('div');
+      lbl.className = 'image-label';
+      lbl.textContent = label;
+      el.appendChild(lbl);
+    }
+  }
+  return el;
+}
+
+function renderNew(contributions) {
+  const wall = document.getElementById('wall');
+  contributions.forEach(c => {
+    if (knownIds.has(c.id)) return;
+    knownIds.add(c.id);
+    const es = document.getElementById('empty-state');
+    if (es) es.remove();
+    wall.appendChild(buildItem(c));
+  });
+  document.getElementById('count').textContent = knownIds.size;
+}
+
+// ── POLL ──
+async function poll() {
+  try {
+    const contributions = await binGet();
+    setStatus(true);
+    if (contributions.length !== lastCount) {
+      lastCount = contributions.length;
+      renderNew(contributions);
+    }
+  } catch(e) {
+    setStatus(false);
+  }
+}
+
+function setStatus(ok) {
+  document.getElementById('dot').className = ok ? 'on' : 'err';
+  document.getElementById('status-text').textContent = ok ? 'En direct' : 'Erreur réseau';
+}
+
+// ── IMAGE ──
+document.getElementById('image-file').addEventListener('change', function() {
+  if (this.files[0]) loadImg(this.files[0]);
+});
+const drop = document.getElementById('image-drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragover'); if (e.dataTransfer.files[0]) loadImg(e.dataTransfer.files[0]); });
+
+function loadImg(file) {
+  if (!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 600; let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) { if (w>h){h=Math.round(h*MAX/w);w=MAX;}else{w=Math.round(w*MAX/h);h=MAX;} }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      currentImageData = canvas.toDataURL('image/jpeg', 0.65);
+      document.getElementById('preview-img').src = currentImageData;
+      document.getElementById('image-preview').style.display = 'block';
+      document.getElementById('image-drop').style.display = 'none';
+      document.getElementById('caption-input').style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  currentImageData = null;
+  document.getElementById('image-preview').style.display = 'none';
+  document.getElementById('image-drop').style.display = 'block';
+  document.getElementById('caption-input').style.display = 'none';
+  document.getElementById('caption-input').value = '';
+  document.getElementById('image-file').value = '';
+}
+
+// ── SUBMIT ──
+async function submitContribution() {
+  const word = document.getElementById('word-input').value.trim();
+  const caption = document.getElementById('caption-input').value.trim();
+  const btn = document.getElementById('send-btn');
+  if (!word && !currentImageData) return;
+  btn.disabled = true; btn.textContent = 'ENVOI...';
+  try {
+    const existing = await binGet();
+    const c = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2),
+      timestamp: Date.now(),
+      colorIdx: Math.floor(Math.random()*COLORS.length),
+      rotation: (Math.random()-.5)*6,
+      word: word || '',
+      caption: caption || '',
+      type: currentImageData ? (word ? 'both' : 'image') : 'word',
+      data: currentImageData || null,
+    };
+    existing.push(c);
+    await binSet(existing);
+    document.getElementById('word-input').value = '';
+    removeImage();
+    toast('✓ Contribution ajoutée !', false);
+    renderNew([c]);
+  } catch(e) {
+    toast('✗ Erreur : ' + e.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'ENVOYER →';
+  }
+}
+
+// ── CLEAR ──
+async function clearAll() {
+  if (!confirm('Effacer toutes les contributions ?')) return;
+  await binSet([]);
+  knownIds.clear(); lastCount = 0;
+  document.getElementById('count').textContent = '0';
+  document.getElementById('wall').innerHTML = '<div id="empty-state"><div class="big">EN ATTENTE</div><p>Scannez le QR code pour contribuer</p></div>';
+}
+
+// ── CONFIG ──
+function saveConfig() {
+  config.title1 = document.getElementById('cfg-title1').value || 'LE MUR';
+  config.title2 = document.getElementById('cfg-title2').value || 'PARTICIPATIF';
+  config.maxSize = parseInt(document.getElementById('cfg-maxsize').value) || 80;
+  config.minSize = parseInt(document.getElementById('cfg-minsize').value) || 24;
+  localStorage.setItem('mural_config', JSON.stringify(config));
+  document.getElementById('display-title').innerHTML = config.title1 + '<br><span>' + config.title2 + '</span>';
+  toast('✓ Configuration sauvegardée !', false);
+}
+
+// ── TOAST ──
+function toast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = isErr ? 'err' : '';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── HASH ──
+function handleHash() {
+  if (window.location.hash === '#submit') {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('page-submit').classList.add('active');
+    document.querySelectorAll('.tab-btn')[1].classList.add('active');
+  }
+}
+window.addEventListener('hashchange', handleHash);
+
+// ── INIT ──
+document.getElementById('display-title').innerHTML = config.title1 + '<br><span>' + config.title2 + '</span>';
+document.getElementById('cfg-title1').value = config.title1;
+document.getElementById('cfg-title2').value = config.title2;
+document.getElementById('cfg-maxsize').value = config.maxSize;
+document.getElementById('cfg-minsize').value = config.minSize;
+generateQR();
+handleHash();
+document.getElementById('word-input').addEventListener('keydown', e => { if (e.key==='Enter') submitContribution(); });
+
+// Premier chargement + polling toutes les 3s
+poll();
+pollInterval = setInterval(poll, 3000);
+</script>
+</body>
+</html>
